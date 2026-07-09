@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const fs = require('fs');
 const { exec } = require('child_process');
+const path = require('path');
 
 // In-memory task database
 let tasks = [
@@ -9,12 +10,24 @@ let tasks = [
   { id: 2, title: 'Build DevSecOps Security Gate', completed: false }
 ];
 
-// Vulnerability 1: Path Traversal (CWE-22)
-// This endpoint reads local files directly from user-controlled input without sanitization.
+// Vulnerability 1: Path Traversal (CWE-22) - FIXED
+// We now use path.basename to extract only the filename, preventing traversal attacks like '../../'
 router.get('/report/read', (req, res) => {
   const filename = req.query.filename;
+  if (!filename) {
+    return res.status(400).json({ error: 'Filename is required' });
+  }
+
+  const safeFilename = path.basename(filename);
+  const reportsDir = path.join(__dirname, '../reports');
+  const safePath = path.join(reportsDir, safeFilename);
+
   try {
-    const content = fs.readFileSync(filename, 'utf8');
+    // Check if the file exists and is within the intended directory
+    if (!fs.existsSync(safePath)) {
+      return res.status(404).json({ error: 'File not found' });
+    }
+    const content = fs.readFileSync(safePath, 'utf8');
     res.send(content);
   } catch (error) {
     res.status(500).json({ error: error.message });
