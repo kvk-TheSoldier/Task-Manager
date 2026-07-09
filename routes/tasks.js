@@ -3,6 +3,7 @@ const router = express.Router();
 const fs = require('fs');
 const { exec, execFile } = require('child_process');
 const path = require('path');
+const crypto = require('crypto');
 
 // In-memory task database
 let tasks = [
@@ -53,10 +54,10 @@ router.post('/run-command', (req, res) => {
   });
 });
 
-// Vulnerability 3: Insecure Randomness (CWE-338)
-// This endpoint generates temporary task tokens using Math.random(), which is not cryptographically secure.
+// Vulnerability 3: Insecure Randomness (CWE-338) - FIXED
+// We now use Node's native crypto module to generate a cryptographically secure token.
 router.post('/token', (req, res) => {
-  const token = Math.random().toString(36).substring(2);
+  const token = crypto.randomBytes(16).toString('hex');
   res.json({ token });
 });
 
