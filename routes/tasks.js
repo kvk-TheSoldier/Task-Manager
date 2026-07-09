@@ -1,11 +1,44 @@
 const express = require('express');
 const router = express.Router();
+const fs = require('fs');
+const { exec } = require('child_process');
 
 // In-memory task database
 let tasks = [
   { id: 1, title: 'Learn Git & GitHub', completed: true },
   { id: 2, title: 'Build DevSecOps Security Gate', completed: false }
 ];
+
+// Vulnerability 1: Path Traversal (CWE-22)
+// This endpoint reads local files directly from user-controlled input without sanitization.
+router.get('/report/read', (req, res) => {
+  const filename = req.query.filename;
+  try {
+    const content = fs.readFileSync(filename, 'utf8');
+    res.send(content);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Vulnerability 2: Command Injection (CWE-78)
+// This endpoint executes arbitrary shell commands passed directly from user input.
+router.post('/run-command', (req, res) => {
+  const command = req.body.command;
+  exec(command, (err, stdout, stderr) => {
+    if (err) {
+      return res.status(500).json({ error: err.message });
+    }
+    res.json({ stdout, stderr });
+  });
+});
+
+// Vulnerability 3: Insecure Randomness (CWE-338)
+// This endpoint generates temporary task tokens using Math.random(), which is not cryptographically secure.
+router.post('/token', (req, res) => {
+  const token = Math.random().toString(36).substring(2);
+  res.json({ token });
+});
 
 // GET /tasks - Retrieve all tasks
 router.get('/', (req, res) => {
