@@ -1,0 +1,16 @@
+{
+  "name": "dev_project",
+  "version": "1.0.0",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "description": "Simple REST API to learn DevSecOps security gates.",
+  "dependencies": {
+    "express": "^5.2.1"
+  }
+}
