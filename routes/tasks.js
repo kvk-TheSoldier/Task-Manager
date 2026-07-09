@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const fs = require('fs');
-const { exec } = require('child_process');
+const { exec, execFile } = require('child_process');
 const path = require('path');
 
 // In-memory task database
@@ -34,15 +34,22 @@ router.get('/report/read', (req, res) => {
   }
 });
 
-// Vulnerability 2: Command Injection (CWE-78)
-// This endpoint executes arbitrary shell commands passed directly from user input.
+// Vulnerability 2: Command Injection (CWE-78) - FIXED
+// We now use execFile to run a specific command with arguments passed as an array,
+// preventing shell injection because no command shell is invoked.
 router.post('/run-command', (req, res) => {
-  const command = req.body.command;
-  exec(command, (err, stdout, stderr) => {
+  const commandArg = req.body.command;
+  if (!commandArg) {
+    return res.status(400).json({ error: 'Command argument is required' });
+  }
+  
+  // Safely execute Node.js using execFile with arguments array.
+  // This treats user input purely as arguments, preventing command execution chaining.
+  execFile(process.execPath, ['-e', 'console.log(process.argv[1])', commandArg], (err, stdout, stderr) => {
     if (err) {
       return res.status(500).json({ error: err.message });
     }
-    res.json({ stdout, stderr });
+    res.json({ stdout: stdout.trim(), stderr });
   });
 });
 
